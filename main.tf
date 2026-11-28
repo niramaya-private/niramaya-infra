@@ -80,6 +80,11 @@ resource "aws_instance" "host" {
   })
   user_data_replace_on_change = false
 
+  # A newer Amazon Linux image must not replace the live host: the AMI is read from SSM at plan time and moves on its own.
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   tags = { Name = "niramaya" }
 
   depends_on = [aws_ssm_parameter.generated, aws_ssm_parameter.manual]

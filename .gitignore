@@ -5,3 +5,7 @@
 !terraform.tfvars.example
 crash.log
 .DS_Store
+
+plan.out
+*.tfplan
+supabase/.temp/

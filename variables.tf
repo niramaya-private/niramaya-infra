@@ -5,20 +5,32 @@ variable "region" {
 }
 
 variable "instance_type" {
-  description = "t4g.small (2 GB, arm64) is the smallest that runs Postgres + Neo4j + API + web. t3.micro (free tier, 1 GB) will run out of memory."
+  description = "t3.micro is free tier eligible (1 GB, x86). The host runs only Caddy, api, web, admin and bot: Postgres (Supabase) and Neo4j (Aura) are external. Move to t3.small or t4g.small if memory is tight."
   type        = string
-  default     = "t4g.small"
+  default     = "t3.micro"
 }
 
 variable "ami_arch" {
-  description = "arm64 for t4g, x86_64 for t3. Must match the instance type and the images you build."
+  description = "x86_64 for t3, arm64 for t4g. Must match the instance type and the images you build."
   type        = string
-  default     = "arm64"
+  default     = "x86_64"
 }
 
 variable "root_volume_gb" {
   type    = number
-  default = 30
+  default = 15
+}
+
+variable "web_domain" {
+  description = "Doctor app and API host. Point an A record at the Elastic IP."
+  type        = string
+  default     = "nirmaya.omrajpal.in"
+}
+
+variable "admin_domain" {
+  description = "Admin console host. Point an A record at the Elastic IP."
+  type        = string
+  default     = "nirmaya-admin.omrajpal.in"
 }
 
 variable "acme_email" {

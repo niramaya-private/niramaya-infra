@@ -2,15 +2,15 @@
 set -euxo pipefail
 exec > >(tee /var/log/niramaya-boot.log) 2>&1
 
-dnf install -y docker jq
-systemctl enable --now docker
+dnf install -y docker jq cronie
+systemctl enable --now docker crond
 mkdir -p /usr/libexec/docker/cli-plugins
 arch=$(uname -m)
 curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$arch" \
   -o /usr/libexec/docker/cli-plugins/docker-compose
 chmod +x /usr/libexec/docker/cli-plugins/docker-compose
 
-# 2 GB of RAM is tight for Postgres + Neo4j + API + web, so add swap.
+# 1 GB of RAM is tight for five containers, so add swap.
 if [ ! -f /swapfile ]; then
   fallocate -l 2G /swapfile
   chmod 600 /swapfile
@@ -18,6 +18,7 @@ if [ ! -f /swapfile ]; then
   swapon /swapfile
   echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
+echo 'vm.swappiness=60' > /etc/sysctl.d/99-niramaya.conf && sysctl --system
 
 mkdir -p /opt/niramaya
 cd /opt/niramaya
@@ -35,31 +36,42 @@ ${deploy_sh}
 DEPLOY_EOF
 chmod +x deploy.sh
 
-# Build .env from SSM Parameter Store.
-aws ssm get-parameters-by-path --region ${region} --path ${param_path} --with-decryption \
-  --query 'Parameters[].[Name,Value]' --output text |
-  while IFS=$'\t' read -r name value; do
-    echo "$(basename "$name")=$value"
-  done > .env
-
-cat >> .env <<ENV_EOF
-SITE_HOST=${host}
-ACME_EMAIL=${acme_email}
-REGISTRY=${registry}
-AWS_REGION=${region}
-S3_BUCKET=${bucket}
-DATABASE_URL=postgresql://niramaya:$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)@postgres:5432/niramaya
-NEO4J_URI=bolt://neo4j:7687
-NEO4J_USER=neo4j
-PUBLIC_URL=https://${host}
-ENV_EOF
-chmod 600 .env
-
 cat > env.sh <<ENVSH_EOF
 export AWS_REGION=${region}
 export REGISTRY=${registry}
 ENVSH_EOF
 
-# Databases and the proxy start now. api and web start once images are pushed:
-#   sudo /opt/niramaya/deploy.sh api web
-docker compose up -d postgres neo4j caddy
+# .env comes from SSM Parameter Store. A value of "unset" is left out so the app uses its offline path.
+cat > render-env.sh <<'RENDER_EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+cd /opt/niramaya
+source ./env.sh
+tmp=$(mktemp)
+aws ssm get-parameters-by-path --region "$AWS_REGION" --path ${param_path} --with-decryption \
+  --query 'Parameters[].[Name,Value]' --output text |
+  while IFS=$'\t' read -r name value; do
+    [ "$value" = "unset" ] && continue
+    echo "$(basename "$name")=$value"
+  done > "$tmp"
+cat >> "$tmp" <<ENV_EOF
+ENV=production
+WEB_DOMAIN=${web_domain}
+ADMIN_DOMAIN=${admin_domain}
+ACME_EMAIL=${acme_email}
+REGISTRY=$REGISTRY
+AWS_REGION=$AWS_REGION
+PUBLIC_URL=https://${web_domain}
+ENV_EOF
+chmod 600 "$tmp"
+mv "$tmp" .env
+RENDER_EOF
+chmod +x render-env.sh
+./render-env.sh
+
+# Supabase (free) pauses after 7 days idle and Aura Free after 3: the readiness check touches both, so poll it.
+echo '0 */6 * * * root curl -fsS -m 20 https://${web_domain}/api/health/ready >/dev/null 2>&1 || true' > /etc/cron.d/niramaya-keepalive
+
+# Caddy starts now. api, web, admin and bot start once images are pushed:
+#   sudo /opt/niramaya/deploy.sh api web admin bot
+docker compose up -d caddy

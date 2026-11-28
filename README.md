@@ -20,6 +20,6 @@ terraform init
 terraform plan -out plan.out
 terraform apply plan.out
 ```
-Then push images to ECR and run `sudo /opt/niramaya/deploy.sh api web` on the host through `aws ssm start-session` (see `terraform output ssm_shell`). Set real keys with `aws ssm put-parameter --overwrite` for `/niramaya/GEMINI_API_KEY`, `/niramaya/SARVAM_API_KEY` and `/niramaya/TELEGRAM_BOT_TOKEN`.
+Then push images to ECR and run `sudo /opt/niramaya/deploy.sh api web` on the host through `aws ssm start-session` (see `terraform output ssm_shell`). Set real keys with `aws ssm put-parameter --overwrite` for `/niramaya/OPENROUTER_API_KEY` (chat, OCR and embeddings; optional `OPENROUTER_MODEL`, `OPENROUTER_OCR_MODEL`, `OPENROUTER_EMBED_MODEL`), `/niramaya/SARVAM_API_KEY` and `/niramaya/TELEGRAM_BOT_TOKEN`.
 
 State is local and contains generated secrets. Do not commit it.

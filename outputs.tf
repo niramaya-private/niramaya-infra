@@ -1,9 +1,14 @@
-output "host" {
-  value = local.host
+output "elastic_ip" {
+  description = "Point the A records for both domains here."
+  value       = aws_eip.host.public_ip
 }
 
-output "url" {
-  value = "https://${local.host}"
+output "web_url" {
+  value = "https://${var.web_domain}"
+}
+
+output "admin_url" {
+  value = "https://${var.admin_domain}"
 }
 
 output "instance_id" {
@@ -12,10 +17,6 @@ output "instance_id" {
 
 output "ecr_registry" {
   value = local.registry
-}
-
-output "bucket" {
-  value = aws_s3_bucket.files.bucket
 }
 
 output "ssm_shell" {

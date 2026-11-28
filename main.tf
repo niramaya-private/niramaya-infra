@@ -21,10 +21,8 @@ resource "aws_eip" "host" {
 }
 
 locals {
-  host        = "${replace(aws_eip.host.public_ip, ".", "-")}.sslip.io"
-  registry    = "${data.aws_caller_identity.me.account_id}.dkr.ecr.${var.region}.amazonaws.com"
-  param_path  = "/niramaya"
-  bucket_name = "niramaya-files-${data.aws_caller_identity.me.account_id}"
+  registry   = "${data.aws_caller_identity.me.account_id}.dkr.ecr.${var.region}.amazonaws.com"
+  param_path = "/niramaya"
 }
 
 resource "aws_security_group" "host" {
@@ -70,15 +68,15 @@ resource "aws_instance" "host" {
   }
 
   user_data = templatefile("${path.module}/deploy/user_data.sh.tpl", {
-    region      = var.region
-    registry    = local.registry
-    host        = local.host
-    acme_email  = var.acme_email
-    bucket      = local.bucket_name
-    param_path  = local.param_path
-    compose_yml = file("${path.module}/deploy/docker-compose.yml")
-    caddyfile   = file("${path.module}/deploy/Caddyfile")
-    deploy_sh   = file("${path.module}/deploy/deploy.sh")
+    region       = var.region
+    registry     = local.registry
+    web_domain   = var.web_domain
+    admin_domain = var.admin_domain
+    acme_email   = var.acme_email
+    param_path   = local.param_path
+    compose_yml  = file("${path.module}/deploy/docker-compose.yml")
+    caddyfile    = file("${path.module}/deploy/Caddyfile")
+    deploy_sh    = file("${path.module}/deploy/deploy.sh")
   })
   user_data_replace_on_change = false
 

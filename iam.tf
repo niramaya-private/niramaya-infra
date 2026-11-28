@@ -34,16 +34,6 @@ data "aws_iam_policy_document" "app" {
     actions   = ["ssm:GetParametersByPath", "ssm:GetParameter", "ssm:GetParameters"]
     resources = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.me.account_id}:parameter${local.param_path}*"]
   }
-  statement {
-    sid       = "Files"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = ["${aws_s3_bucket.files.arn}/*"]
-  }
-  statement {
-    sid       = "FilesList"
-    actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.files.arn]
-  }
 }
 
 resource "aws_iam_role_policy" "app" {

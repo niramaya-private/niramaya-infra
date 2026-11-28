@@ -18,11 +18,9 @@ resource "aws_ssm_parameter" "manual" {
   for_each = toset([
     "DATABASE_URL", "NEO4J_URI", "NEO4J_USER", "NEO4J_PASSWORD",
     "S3_ENDPOINT_URL", "S3_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
-    "SARVAM_API_KEY", "OPENROUTER_API_KEY", "CARTESIA_API_KEY",
+    "SARVAM_API_KEY", "OPENROUTER_API_KEY",
     # Plain settings, not secrets. "unset" keeps the API defaults (google/gemini-2.5-flash, google/gemini-2.5-flash, openai/text-embedding-3-small).
     "OPENROUTER_MODEL", "OPENROUTER_OCR_MODEL", "OPENROUTER_EMBED_MODEL",
-    # Deprecated and optional: every model call goes through OpenRouter. Kept so the existing state is not touched. The API only uses it as a last resort chat fallback.
-    "GEMINI_API_KEY",
     "TELEGRAM_BOT_TOKEN", "RESEND_API_KEY", "MAIL_FROM", "MAIL_ONLY_TO",
   ])
   name  = "${local.param_path}/${each.key}"
